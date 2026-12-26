@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タグ付け</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 860px; margin: 0 auto; padding: 1rem; background: #14161c; color: #e8e6e1; }
+iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; }
+h1 { font-size: 1rem; overflow-wrap: anywhere; }
+fieldset { border: 0; padding: 0; margin: .8rem 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+button, select { font: inherit; color: inherit; background: #20232c; border: 1px solid #555b6b; border-radius: 6px; padding: .25rem .7rem; cursor: pointer; }
+button[aria-pressed="true"] { background: #1f5c3f; border-color: #7ee0a8; font-weight: bold; }
+button[aria-pressed="true"]::before { content: "✓ "; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid #ffd166; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<label>チャンネル <select id="channel"></select></label>
+<span id="left"></span>
+<h1 id="title"></h1>
+<iframe id="player" title="YouTube プレーヤー" allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<fieldset id="voice"><legend>声</legend></fieldset>
+<fieldset id="sound"><legend>音</legend></fieldset>
+<fieldset id="item"><legend>道具・素材</legend></fieldset>
+<button type="button" id="save" disabled>保存して次へ (Enter)</button>
+<button type="button" id="skip">飛ばす (S)</button>
+<p id="status" role="status">読み込み中…</p>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const VOICES = [["none", "声なし"], ["whisper", "囁きあり"], ["talking", "地声あり"]];
+let videos = [], current = null, voice = null, selected = new Set(), saving = false;
+const done = new Set();
+const tagButtons = new Map();
+
+function button(label, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = label;
+  b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function paint() {
+  VOICES.forEach(([v], i) => $("voice").children[i + 1].setAttribute("aria-pressed", String(voice === v)));
+  for (const [id, b] of tagButtons) b.setAttribute("aria-pressed", String(selected.has(id)));
+  $("save").disabled = !current || !voice || saving;
+}
+
+function setVoice(v) { voice = v; paint(); }
+
+function next() {
+  const ch = $("channel").value;
+  const rest = videos.filter(v => !done.has(v.id) && (!ch || v.channel === ch));
+  current = rest[0] || null;
+  voice = null; // 声は毎回聴いて選ぶ
+  selected = new Set(current ? current.tags : []);
+  $("left").textContent = `残り ${rest.length}本`;
+  $("title").textContent = current ? `${current.title}（${current.channel}${current.voice === "none" ? "・自動判定は声なし" : ""}）` : "未確認の動画はありません";
+  $("player").hidden = !current;
+  $("player").src = current ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(current.id)}` : "about:blank";
+  $("skip").disabled = !current;
+  paint();
+}
+
+async function save() {
+  if (!current || !voice || saving) return;
+  saving = true;
+  paint();
+  const id = current.id; // 通信中にチャンネルを切り替えても、保存した動画だけを済みにする
+  try {
+    const auto = new Set(current.auto);
+    const res = await fetch("/api/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id, voice,
+        add: [...selected].filter(t => !auto.has(t)),
+        remove: [...auto].filter(t => !selected.has(t)),
+      }),
+    });
+    if (!res.ok) throw new Error((await res.json()).error);
+    done.add(id);
+    $("status").textContent = "保存しました";
+    saving = false;
+    next();
+  } catch (e) {
+    saving = false;
+    $("status").textContent = `保存できませんでした: ${e.message}`;
+    paint();
+  }
+}
+
+function skip() {
+  if (!current || saving) return;
+  done.add(current.id);
+  next();
+}
+
+VOICES.forEach(([v, label], i) => $("voice").append(button(`${i + 1} ${label}`, () => setVoice(v))));
+$("save").addEventListener("click", save);
+$("skip").addEventListener("click", skip);
+$("channel").addEventListener("change", next);
+// マウスで押したボタンにフォーカスを残さない（直後の Enter を「保存して次へ」に効かせる）
+document.addEventListener("click", e => { if (e.detail && e.target.closest("button")) e.target.closest("button").blur(); });
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.tagName === "SELECT") return;
+  if (VOICES[e.key - 1]) setVoice(VOICES[e.key - 1][0]);
+  else if (e.key === "Enter" && e.target.tagName !== "BUTTON") save();
+  else if (e.key.toLowerCase() === "s") skip();
+});
+
+fetch("/api/queue")
+  .then(async res => { const body = await res.json(); if (!res.ok) throw new Error(body.error); return body; })
+  .then(data => {
+    videos = data.videos;
+    for (const t of data.tags) {
+      const b = button(t.names.ja, () => {
+        if (selected.has(t.id)) selected.delete(t.id); else selected.add(t.id);
+        paint();
+      });
+      tagButtons.set(t.id, b);
+      $(t.category).append(b);
+    }
+    $("channel").append(new Option("すべて", ""), ...[...new Set(videos.map(v => v.channel))].sort().map(c => new Option(c, c)));
+    $("status").textContent = "";
+    next();
+  })
+  .catch(e => { $("status").textContent = `読み込めませんでした: ${e.message}`; });
+</script>
+</body>
+</html>

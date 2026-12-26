@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>声なし ASMR 動画の検索</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 data-i18n="title">声なし ASMR 動画の検索</h1>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="ja" lang="ja">日本語</button>
+    <button type="button" data-lang="en" lang="en">English</button>
+  </div>
+</header>
+<main>
+  <form id="filters">
+    <label><span data-i18n="search">題名</span><input type="search" id="q" autocomplete="off"></label>
+    <label><span data-i18n="voice">声</span><select id="voice"></select></label>
+    <label><span data-i18n="length">長さ</span><select id="len"></select></label>
+    <label><span data-i18n="channel">チャンネル</span><select id="ch"></select></label>
+    <label><span data-i18n="sort">並び順</span><select id="sort"></select></label>
+    <button type="button" id="reset" data-i18n="reset">条件を消す</button>
+  </form>
+  <div id="tags"></div>
+  <p id="count" role="status"></p>
+  <ul id="list"></ul>
+  <button type="button" id="more" data-i18n="more" hidden>さらに表示</button>
+</main>
+<footer>
+  <p data-i18n="source">動画は YouTube に掲載されているものです。</p>
+  <p><a href="https://www.youtube.com/t/terms" rel="noopener" target="_blank" data-i18n="terms">YouTube 利用規約</a>
+  <a href="https://policies.google.com/privacy" rel="noopener" target="_blank" data-i18n="privacy">Google プライバシーポリシー</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
