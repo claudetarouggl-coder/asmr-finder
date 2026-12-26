@@ -1,15 +1,21 @@
-# 動画の情報を取り直して公開する。YouTube の API データは30日以内に取り直す決まりなので、週2回走らせる
-# （1回失敗しても次で間に合う）。公開は Pages の成果物として出すので、生成物は git の履歴に残らない
+# 毎日、検索で新着を拾い、動画の情報を取り直して公開する（YouTube の API データは30日以内に取り直す決まり）。
+# 公開は Pages の成果物として出すので、生成物は git の履歴に残らない。
+# 集めた ID の一覧（data/state）は state ブランチに1コミットだけ置き、毎回上書きする
 name: refresh
 on:
   schedule:
-    - cron: "17 20 * * 0,3"
+    # 18:17 JST。API の枠が戻った直後（08:00 UTC）で、遅れても UTC の日付をまたがない時刻
+    - cron: "17 9 * * *"
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      search:
+        type: number
+        default: 0
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -27,16 +33,50 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # 「ブランチが無い」以外の失敗は止める（空の状態で上書きしないように）
+      - name: 前回の状態を読む
+        run: |
+          set -o pipefail
+          mkdir -p data/state
+          code=0
+          git ls-remote --exit-code origin refs/heads/state > /dev/null || code=$?
+          if [ "$code" = 2 ]; then exit 0; fi
+          [ "$code" = 0 ]
+          git fetch --depth=1 origin state
+          # 要る2ファイルだけ取り出す（ブランチにほかのファイルやリンクがあっても展開しない）
+          git show FETCH_HEAD:videos.tsv > data/state/videos.tsv
+          git show FETCH_HEAD:channels.tsv > data/state/channels.tsv
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test lib/tagger.test.js
-      - run: node fetch.js
+      - run: node --test "lib/*.test.js"
+      - name: 取得
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            node fetch.js --search
+          else
+            case "$SEARCH" in
+              ""|0|-*) node fetch.js ;;
+              *) node fetch.js "--search=$SEARCH" ;;
+            esac
+          fi
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          SEARCH: ${{ inputs.search }}
       - run: node build.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: 状態を保存
+        working-directory: data/state
+        run: |
+          git init -q -b state
+          git add -A
+          git -c user.name=github-actions -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m state
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" push -q --force "https://github.com/$GITHUB_REPOSITORY.git" state
+        env:
+          TOKEN: ${{ github.token }}

@@ -11,9 +11,11 @@ const fetchedAt = fs.statSync(path.join(ROOT, "data/cache/videos.json")).mtimeMs
 const ageDays = (Date.now() - fetchedAt) / 86400000;
 if (ageDays > MAX_AGE_DAYS) throw new Error(`取得データが ${Math.floor(ageDays)} 日前のもの。先に node fetch.js`);
 
-const videos = readJson("data/cache/videos.json").sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-const tagDefs = readJson("data/tags.json");
 const manual = readJson("data/manual-tags.json", {});
+const videos = readJson("data/cache/videos.json")
+  .filter(v => !(manual[v.id] && manual[v.id].hide))
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+const tagDefs = readJson("data/tags.json");
 const defaults = new Map(readChannels().map(c => [c.channel_url, c.default_voice]));
 
 const tagIndex = new Map(tagDefs.map((t, i) => [t.id, i]));

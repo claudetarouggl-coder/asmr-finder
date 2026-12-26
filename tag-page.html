@@ -26,6 +26,7 @@ button:disabled { opacity: .5; cursor: default; }
 <fieldset id="item"><legend>道具・素材</legend></fieldset>
 <button type="button" id="save" disabled>保存して次へ (Enter)</button>
 <button type="button" id="skip">飛ばす (S)</button>
+<button type="button" id="hide" disabled>載せない (X)</button>
 <p id="status" role="status">読み込み中…</p>
 <script>
 "use strict";
@@ -48,6 +49,7 @@ function paint() {
   VOICES.forEach(([v], i) => $("voice").children[i + 1].setAttribute("aria-pressed", String(voice === v)));
   for (const [id, b] of tagButtons) b.setAttribute("aria-pressed", String(selected.has(id)));
   $("save").disabled = !current || !voice || saving;
+  $("hide").disabled = !current || saving;
 }
 
 function setVoice(v) { voice = v; paint(); }
@@ -66,8 +68,8 @@ function next() {
   paint();
 }
 
-async function save() {
-  if (!current || !voice || saving) return;
+async function save(hide) {
+  if (!current || (!hide && !voice) || saving) return;
   saving = true;
   paint();
   const id = current.id; // 通信中にチャンネルを切り替えても、保存した動画だけを済みにする
@@ -76,7 +78,7 @@ async function save() {
     const res = await fetch("/api/save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+      body: JSON.stringify(hide ? { id, hide: true } : {
         id, voice,
         add: [...selected].filter(t => !auto.has(t)),
         remove: [...auto].filter(t => !selected.has(t)),
@@ -101,7 +103,8 @@ function skip() {
 }
 
 VOICES.forEach(([v, label], i) => $("voice").append(button(`${i + 1} ${label}`, () => setVoice(v))));
-$("save").addEventListener("click", save);
+$("save").addEventListener("click", () => save(false));
+$("hide").addEventListener("click", () => save(true));
 $("skip").addEventListener("click", skip);
 $("channel").addEventListener("change", next);
 // マウスで押したボタンにフォーカスを残さない（直後の Enter を「保存して次へ」に効かせる）
@@ -111,6 +114,7 @@ document.addEventListener("keydown", e => {
   if (VOICES[e.key - 1]) setVoice(VOICES[e.key - 1][0]);
   else if (e.key === "Enter" && e.target.tagName !== "BUTTON") save();
   else if (e.key.toLowerCase() === "s") skip();
+  else if (e.key.toLowerCase() === "x") save(true);
 });
 
 fetch("/api/queue")

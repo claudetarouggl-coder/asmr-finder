@@ -1,1 +1,31 @@
-{}
+{
+ "6jzT-U08Hjc": {
+  "add": [
+   "mouth-sounds",
+   "crunching",
+   "drinking"
+  ],
+  "remove": [],
+  "voice": "none",
+  "checked": true
+ },
+ "IHPRT8Uw0eY": {
+  "add": [
+   "mouth-sounds"
+  ],
+  "remove": [
+   "ear-cleaning",
+   "haircut"
+  ],
+  "voice": "talking",
+  "checked": true
+ },
+ "E4YP33c9jOE": {
+  "add": [],
+  "remove": [
+   "haircut"
+  ],
+  "voice": "none",
+  "checked": true
+ }
+}
