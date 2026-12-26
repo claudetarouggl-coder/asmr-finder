@@ -1,0 +1,42 @@
+# 動画の情報を取り直して公開する。YouTube の API データは30日以内に取り直す決まりなので、週2回走らせる
+# （1回失敗しても次で間に合う）。公開は Pages の成果物として出すので、生成物は git の履歴に残らない
+name: refresh
+on:
+  schedule:
+    - cron: "17 20 * * 0,3"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test lib/tagger.test.js
+      - run: node fetch.js
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+      - run: node build.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

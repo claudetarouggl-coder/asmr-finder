@@ -9,7 +9,10 @@ const { readChannels, writeAtomic } = require("./lib/data");
 const MAX_PER_CHANNEL = 300;
 // この秒数以下は収録しない（YouTube のショートは最長3分）
 const MAX_SHORT_SECONDS = 180;
-const KEY =fs.readFileSync(path.join(os.homedir(), ".claude/keys/youtube-asmr-index.txt"), "utf8").trim();
+// キーは環境変数（GitHub Actions の秘密情報）か、手元のリポジトリの外のファイルから読む
+const KEY = (process.env.GITHUB_ACTIONS ? process.env.YT_API_KEY || "" :
+  fs.readFileSync(path.join(os.homedir(), ".claude/keys/youtube-asmr-index.txt"), "utf8")).trim();
+if (!KEY) throw new Error("YouTube の API キーが無い（Actions では秘密情報 YT_API_KEY）");
 
 let units = 0; // list 系は1回1単位
 

@@ -7,7 +7,8 @@ const { tagVideo } = require("./lib/tagger");
 
 // 30日を超えた取得データでは出力しない（YouTube の API データは30日以内に取り直す決まり）
 const MAX_AGE_DAYS = 30;
-const ageDays = (Date.now() - fs.statSync(path.join(ROOT, "data/cache/videos.json")).mtimeMs) / 86400000;
+const fetchedAt = fs.statSync(path.join(ROOT, "data/cache/videos.json")).mtimeMs;
+const ageDays = (Date.now() - fetchedAt) / 86400000;
 if (ageDays > MAX_AGE_DAYS) throw new Error(`取得データが ${Math.floor(ageDays)} 日前のもの。先に node fetch.js`);
 
 const videos = readJson("data/cache/videos.json").sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
@@ -37,6 +38,7 @@ const rows = videos.map(v => {
 });
 
 const data = {
+  d: Math.floor(fetchedAt / 1000), // 取得日時。画面はこれが30日を超えたら動画を出さない
   c: channels,
   t: tagDefs.map(t => ({ id: t.id, c: t.category, ja: t.names.ja, en: t.names.en })),
   v: rows,

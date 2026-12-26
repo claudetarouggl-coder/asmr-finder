@@ -196,7 +196,11 @@ function start(data) {
 if (typeof document !== "undefined") {
   fetch("data.json")
     .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
-    .then(start)
+    .then(data => {
+      // 定期の取り直しが止まって30日を超えたら出さない（YouTube の API データの決まり）
+      if (Date.now() / 1000 - data.d > 30 * 86400) throw new Error("stale data");
+      start(data);
+    })
     .catch(e => {
       console.error(e);
       document.getElementById("count").textContent = TEXT[navigator.language.startsWith("ja") ? "ja" : "en"].loadError;
