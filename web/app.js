@@ -80,6 +80,8 @@ function start(data) {
   let state = known(fromHash(location.hash));
   let shown = PAGE;
   let result = [];
+  let loading = data.f.length > 1; // 残りの動画ファイルを読んでいる間
+  let failed = false;
   const tagButtons = [];
 
   function fillSelect(id, options) {
@@ -149,10 +151,11 @@ function start(data) {
     $("more").hidden = shown >= result.length;
   }
 
-  function update() {
+  // keep: 動画が後から届いたとき。表示済みの件数と一覧を保つ
+  function update(keep) {
     const t = TEXT[lang];
     result = filterVideos(data, state);
-    shown = PAGE;
+    if (!keep) shown = PAGE;
     const counts = new Array(data.t.length).fill(0);
     for (const v of result) for (const i of v.g) counts[i]++;
     for (const { button, count, tag, i } of tagButtons) {
@@ -165,8 +168,9 @@ function start(data) {
     for (const k of ["voice", "len", "ch"]) $(k).value = state[k];
     $("sort").value = state.old ? "old" : "new";
     if ($("q").value !== state.q) $("q").value = state.q;
-    $("count").textContent = t.count(result.length);
-    renderList(0);
+    $("count").textContent = t.count(result.length) + (failed ? ` · ${t.loadError}` : loading ? "…" : "");
+    // 後から届くのは古い動画なので、新しい順なら表示済みの並びは変わらない。足りない分だけ足す
+    renderList(keep && !state.old ? $("list").children.length : 0);
     const hash = toHash(state);
     history.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
   }
@@ -191,15 +195,29 @@ function start(data) {
 
   buildControls();
   update();
+  return {
+    add(rows) { data.v = data.v.concat(rows); update(true); },
+    end(ok) { loading = false; failed = !ok; update(true); },
+  };
 }
 
 if (typeof document !== "undefined") {
-  fetch("data.json")
-    .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
-    .then(data => {
+  const load = (url, opts) => fetch(url, opts).then(res => { if (!res.ok) throw new Error(res.status); return res.json(); });
+  // data.json は毎回確かめる（古いものが残ると、公開し直して消えた動画ファイルを取りに行く）
+  load("data.json", { cache: "no-cache" })
+    .then(async data => {
       // 定期の取り直しが止まって30日を超えたら出さない（YouTube の API データの決まり）
       if (Date.now() / 1000 - data.d > 30 * 86400) throw new Error("stale data");
-      start(data);
+      // 動画は新しい順に分かれている。最初の1つで表示を始め、残りは後から足す
+      data.v = data.f.length ? await load(data.f[0]) : [];
+      const page = start(data);
+      try {
+        for (const f of data.f.slice(1)) page.add(await load(f));
+        page.end(true);
+      } catch (e) {
+        console.error(e);
+        page.end(false);
+      }
     })
     .catch(e => {
       console.error(e);

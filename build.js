@@ -39,11 +39,24 @@ const rows = videos.map(v => {
   };
 });
 
+// 動画は新しい順に CHUNK 本ずつのファイルに分ける。画面は最初の1つで表示を始め、残りを後から読む。
+// ファイル名に取得日時を入れる（古い data.json と新しい動画ファイルが混ざると、チャンネル番号がずれる）
+const CHUNK = 5000;
+const stamp = Math.floor(fetchedAt / 1000);
+const docs = path.join(ROOT, "docs");
+fs.mkdirSync(docs, { recursive: true });
+for (const f of fs.readdirSync(docs)) if (/^v-\d+-\d+\.json$/.test(f)) fs.rmSync(path.join(docs, f));
+const files = [];
+for (let i = 0; i < rows.length; i += CHUNK) {
+  files.push(`v-${stamp}-${i / CHUNK}.json`);
+  writeAtomic(`docs/${files.at(-1)}`, JSON.stringify(rows.slice(i, i + CHUNK)));
+}
+
 const data = {
-  d: Math.floor(fetchedAt / 1000), // 取得日時。画面はこれが30日を超えたら動画を出さない
+  d: stamp, // 取得日時。画面はこれが30日を超えたら動画を出さない
   c: channels,
   t: tagDefs.map(t => ({ id: t.id, c: t.category, ja: t.names.ja, en: t.names.en })),
-  v: rows,
+  f: files,
 };
 writeAtomic("docs/data.json", JSON.stringify(data));
 for (const f of ["index.html", "app.js", "style.css"]) {
@@ -51,10 +64,10 @@ for (const f of ["index.html", "app.js", "style.css"]) {
 }
 fs.writeFileSync(path.join(ROOT, "docs", ".nojekyll"), "");
 
-const bytes = fs.statSync(path.join(ROOT, "docs", "data.json")).size;
+const bytes = ["data.json", ...files].reduce((n, f) => n + fs.statSync(path.join(docs, f)).size, 0);
 const counts = tagDefs.map((t, i) => [t.id, rows.filter(r => r.g.includes(i)).length]).sort((a, b) => b[1] - a[1]);
 const untagged = rows.filter(r => !r.g.length).length;
-console.log(`動画 ${rows.length}本・チャンネル ${channels.length}・data.json ${(bytes / 1024).toFixed(0)}KB`);
+console.log(`動画 ${rows.length}本・チャンネル ${channels.length}・データ ${(bytes / 1024).toFixed(0)}KB（${files.length}ファイルに分割）`);
 console.log("タグ上位: " + counts.slice(0, 12).map(c => c.join(" ")).join(", "));
 console.log(`タグなし ${untagged}本 (${(untagged / rows.length * 100 || 0).toFixed(1)}%)`);
 console.log("声の根拠: " + BASIS.map((b, i) => `${b || "未確認"} ${rows.filter(r => r.b === i).length}`).join(", "));

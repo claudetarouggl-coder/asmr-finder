@@ -3,6 +3,7 @@
   {"id": "voice-whisper", "category": "voice", "names": {"ja": "囁きあり", "en": "Whispering"}, "match": ["whisper", "whispers", "whispering", "whispered", "soft spoken", "softly spoken", "囁き", "ささやき", "속삭"]},
   {"id": "voice-talking", "category": "voice", "names": {"ja": "地声あり", "en": "Talking"}, "match": ["talking", "talk", "role play", "role plays", "喋り", "しゃべり", "ロールプレイ"]},
 
+  {"id": "binaural", "category": "sound", "names": {"ja": "バイノーラル（立体音響）", "en": "Binaural"}, "match": ["binaural", "3dio", "3d audio", "3d sound", "dummy head", "ku100", "ku 100", "ear to ear", "バイノーラル", "立体音響", "ダミーヘッド", "바이노럴", "입체음향", "бинаурал", "бинауральный"]},
   {"id": "tapping", "category": "sound", "names": {"ja": "タッピング", "en": "Tapping"}, "match": ["tap", "taps", "tapping", "タッピング", "탭핑", "태핑", "tıklama"]},
   {"id": "scratching", "category": "sound", "names": {"ja": "スクラッチ", "en": "Scratching"}, "match": ["scratch", "scratches", "scratching", "スクラッチ", "カリカリ", "긁는", "스크래칭", "抓挠"]},
   {"id": "ear-cleaning", "category": "sound", "names": {"ja": "耳かき", "en": "Ear cleaning"}, "match": ["ear cleaning", "earcleaning", "ear pick", "ear picking", "ear wax", "耳かき", "耳掻き", "耳そうじ", "耳掃除", "귀청소", "귀 청소", "귀이개", "掏耳", "采耳", "ráy tai", "kulak temizliği"]},
