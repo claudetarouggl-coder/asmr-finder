@@ -1,4 +1,4 @@
-# site11 声なし ASMR 動画の検索
+# site11 ASMR 動画の検索
 
 Node 24。依存パッケージなし。API キーは `~/.claude/keys/youtube-asmr-index.txt`。仕様は `../SPEC.md`。
 

@@ -27,5 +27,82 @@
   ],
   "voice": "none",
   "checked": true
+ },
+ "OXAW198ulXs": {
+  "add": [
+   "water",
+   "drinking"
+  ],
+  "remove": [],
+  "voice": "none",
+  "checked": true
+ },
+ "REHzEMvAcRE": {
+  "add": [],
+  "remove": [],
+  "voice": "none",
+  "checked": true
+ },
+ "UAA4wVF3JHk": {
+  "add": [],
+  "remove": [],
+  "voice": "none",
+  "checked": true
+ },
+ "-egbVJwkuUQ": {
+  "add": [
+   "eating"
+  ],
+  "remove": [],
+  "voice": "none",
+  "checked": true
+ },
+ "VOEKoZNiQZU": {
+  "hide": true,
+  "checked": true
+ },
+ "J7h9czpIecc": {
+  "add": [],
+  "remove": [
+   "ice"
+  ],
+  "voice": "none",
+  "checked": true
+ },
+ "zEZFAlTlGVU": {
+  "add": [],
+  "remove": [],
+  "voice": "whisper",
+  "checked": true
+ },
+ "4QgCU8LwTCo": {
+  "add": [
+   "cutting"
+  ],
+  "remove": [],
+  "voice": "none",
+  "checked": true
+ },
+ "CzgSBPMHCMg": {
+  "add": [
+   "cooking"
+  ],
+  "remove": [],
+  "voice": "none",
+  "checked": true
+ },
+ "aW0ZjrOsrbU": {
+  "add": [],
+  "remove": [],
+  "voice": "whisper",
+  "checked": true
+ },
+ "vy0GJQXP55U": {
+  "add": [
+   "crafting"
+  ],
+  "remove": [],
+  "voice": "none",
+  "checked": true
  }
 }

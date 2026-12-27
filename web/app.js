@@ -43,7 +43,7 @@ if (typeof module !== "undefined") module.exports = { filterVideos, toHash, from
 
 const TEXT = {
   ja: {
-    title: "声なし ASMR 動画の検索", search: "題名", voice: "声", length: "長さ", channel: "チャンネル", sort: "並び順",
+    title: "ASMR 動画の検索", search: "題名", voice: "声", length: "長さ", channel: "チャンネル", sort: "並び順",
     reset: "条件を消す", more: "さらに表示", source: "動画は YouTube に掲載されているものです。",
     terms: "YouTube 利用規約", privacy: "Google プライバシーポリシー", all: "すべて", newest: "新しい順", oldest: "古い順",
     count: n => `${n}本`, sound: "音", item: "道具・素材", inc: "含む", exc: "除く", loadError: "読み込めませんでした",
@@ -51,7 +51,7 @@ const TEXT = {
     "len-10": "10分未満", "len-30": "10〜30分", "len-60": "30〜60分", "len-long": "60分以上",
   },
   en: {
-    title: "No-talking ASMR finder", search: "Title", voice: "Voice", length: "Length", channel: "Channel", sort: "Sort",
+    title: "ASMR finder", search: "Title", voice: "Voice", length: "Length", channel: "Channel", sort: "Sort",
     reset: "Clear", more: "Show more", source: "All videos are hosted on YouTube.",
     terms: "YouTube Terms of Service", privacy: "Google Privacy Policy", all: "All", newest: "Newest", oldest: "Oldest",
     count: n => `${n} videos`, sound: "Sounds", item: "Items", inc: "included", exc: "excluded", loadError: "Failed to load",
